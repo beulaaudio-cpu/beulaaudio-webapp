@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 import { LanguageProvider } from "../lib/i18n/LanguageContext";
-import InspectGuard from "../components/ui/InspectGuard";
+// InspectGuard removed — right-click and DevTools enabled
 
 export const viewport: Viewport = {
   themeColor: "#050508",
@@ -80,7 +80,7 @@ export default function RootLayout({
         <LanguageProvider>
           <div className="film-grain" aria-hidden="true" />
           <div className="stage-vignette" aria-hidden="true" />
-          <InspectGuard />
+          // InspectGuard removed — right-click and DevTools enabled
           {children}
         </LanguageProvider>
       </body>
