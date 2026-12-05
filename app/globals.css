@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+:root {
+  --color-paper: #000000;
+  --color-paper-2: #09090b;
+  --color-paper-3: #0e0e12;
+  --color-ink: #f8fafc;
+  --color-muted: #94a3b8;
+  --color-accent: #f59e0b;
+  --color-focus: #f59e0b;
+  --bg-dark: #000000;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --font-sans-display: var(--font-syne), sans-serif;
+}
+
+@theme inline {
+  --font-sans: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  color-scheme: dark;
+  background-color: var(--color-paper);
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans-display), system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(245, 158, 11, 0.3);
+  color: var(--color-ink);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--color-paper); }
+::-webkit-scrollbar-thumb { background: var(--color-rule); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-accent); }
+
+/* Fine grain over the night */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+.stage-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  background: radial-gradient(circle at center, transparent 40%, rgba(5, 5, 8, 0.85) 95%);
+}
+
+/* Ambient motion keyframes */
+@theme inline {
+  --animate-marquee: marquee 90s linear infinite;
+  --animate-drift-a: drift-a 45s ease-in-out infinite;
+  --animate-drift-b: drift-b 55s ease-in-out infinite;
+  --animate-rise: rise 40s linear infinite;
+  --animate-equalize: equalize 1.4s ease-in-out infinite;
+  --animate-shimmer-text: shimmer-text 14s linear infinite;
+  --animate-float: float 12s ease-in-out infinite;
+  --animate-barrel: barrel 70s linear infinite;
+}
+
+@keyframes barrel {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(-360deg); }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-25%); }
+}
+@keyframes drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(120px, 80px) scale(1.2); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1.1); }
+  50% { transform: translate(-140px, -60px) scale(0.9); }
+}
+@keyframes rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 0.8; }
+  100% { transform: translate(var(--drift, 0px), -110vh); opacity: 0; }
+}
+@keyframes equalize {
+  0% { transform: scaleY(0.12); }
+  18% { transform: scaleY(0.85); }
+  34% { transform: scaleY(0.35); }
+  52% { transform: scaleY(1); }
+  70% { transform: scaleY(0.28); }
+  86% { transform: scaleY(0.7); }
+  100% { transform: scaleY(0.12); }
+}
+@keyframes shimmer-text {
+  0% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+  100% { filter: brightness(1); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+/* Focus and Reduced Motion */
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 3px;
+}
+
+/* Scroll reveal applied by <AutoAnimate /> */
+.aa {
+  opacity: 0;
+  filter: blur(4px);
+  translate: 0 22px;
+}
+.aa.aa-in {
+  opacity: 1;
+  filter: blur(0);
+  translate: 0 0;
+  transition:
+    opacity 0.9s ease var(--aa-d, 0ms),
+    filter 0.9s ease var(--aa-d, 0ms),
+    translate 1s cubic-bezier(0.16, 1, 0.3, 1) var(--aa-d, 0ms);
+}
+
+/* Moving light sweep across gold call-to-action buttons */
+button[class*="bg-amber-400"],
+button[class*="from-amber-400"] {
+  position: relative;
+  overflow: hidden;
+}
+button[class*="bg-amber-400"]::after,
+button[class*="from-amber-400"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, color-mix(in oklab, var(--color-ink) 30%, transparent) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: sweep 9s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sweep {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+/* Calmer built-in loops */
+.animate-pulse { animation-duration: 6s !important; }
+.animate-bounce { animation-duration: 3.5s !important; }
+.animate-ping { animation-duration: 4s !important; }
+
+/* Hero spotlight animations */
+@keyframes spotlight-1 {
+  0%   { transform: translate3d(-120px, -120px, 60px); opacity: 0; }
+  20%  { opacity: 0.85; }
+  60%  { transform: translate3d(700px, -60px, 60px); opacity: 0.75; }
+  80%  { opacity: 0.4; }
+  100% { transform: translate3d(1200px, -120px, 60px); opacity: 0; }
+}
+@keyframes spotlight-2 {
+  0%   { transform: translate3d(-140px, -140px, 60px); opacity: 0; }
+  50%  { opacity: 0.6; }
+  100% { transform: translate3d(900px, -200px, 60px); opacity: 0; }
+}
+@keyframes spotlight-3 {
+  0%   { transform: translate3d(0, 0, 60px); opacity: 0.4; }
+  100% { transform: translate3d(300px, 180px, 60px); opacity: 0.8; }
+}
+
+/* Ensure spotlight animations play even with reduced motion preference off */
+.css-hero-spotlight-1,
+.css-hero-spotlight-2,
+.css-hero-spotlight-3 {
+  animation-play-state: running !important;
+}
+
+/* Headings: bold serif capitals */
+h1, h2, h3, h4 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.font-serif { text-transform: uppercase; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+
+/* The signature loops the owner asked for keep running even with reduced motion */
+.animate-equalize, .animate-barrel, .animate-rise, .animate-drift-a, .animate-drift-b { animation-play-state: running !important; }
+h1, h2, h3, h4 { text-wrap: balance; }
+
+/* Glass buttons and the gold button glow */
+button[class*="backdrop-blur"] {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+button[class*="bg-white/5"],
+button[class*="bg-white/10"] {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+button[class*="bg-amber-400"] {
+  box-shadow: 0 0 26px rgba(251, 191, 36, 0.32);
+}

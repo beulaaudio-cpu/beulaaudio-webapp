@@ -1,0 +1,4 @@
+Contact: security@beulaaudio.com
+Policy: https://beulaaudio.com/security-policy
+Preferred-Languages: en
+Canonical: https://beulaaudio.com/.well-known/security.txt
