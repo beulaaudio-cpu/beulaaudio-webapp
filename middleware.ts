@@ -19,7 +19,7 @@ function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
   if (pathname.startsWith("/_next")) return true;
   if (pathname.startsWith("/api/auth")) return true; // Better Auth handles all /api/auth/* paths
-  if (pathname.match(/\.(js|css|woff2|png|jpg|jpeg|svg|ico|glb|gltf|json)$/i)) return true;
+  if (pathname.match(/\.(js|css|woff2|png|jpg|jpeg|svg|ico|glb|gltf|json|wasm)$/i)) return true;
   return false;
 }
 
@@ -143,6 +143,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|glb|gltf)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|glb|gltf|wasm)$).*)",
   ],
 };
