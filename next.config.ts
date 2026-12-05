@@ -6,13 +6,13 @@ const isSecure = !isDev;
 // Strict CSP — no unsafe-inline for scripts, no wildcard connect-src
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net${isDev ? " 'unsafe-eval'" : " wasm-unsafe-eval"}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
-  `connect-src 'self' https://cdn.jsdelivr.net blob: https://*.neon.tech https://*.neonauth.c-*.aws.neon.tech https://accounts.google.com https://www.googleapis.com${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
+  `connect-src 'self' https://cdn.jsdelivr.net blob: https://*.neon.tech https://ep-wispy-lake-bd0mk0wk.neonauth.c-8.us-east-2.aws.neon.tech https://accounts.google.com https://www.googleapis.com${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
