@@ -16,6 +16,7 @@ interface HeroStage3DProps {
 export function HeroStage3D({ className = "w-full h-full", onLoaded, isActive = true }: HeroStage3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const activeRef = useRef(isActive);
 
   useEffect(() => {
@@ -30,138 +31,144 @@ export function HeroStage3D({ className = "w-full h-full", onLoaded, isActive = 
     let animationFrameId: number;
     let isVisible = true;
 
-    // ─── 1. Scene ─────────────────────────────────────────────────────────────
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000000);
-
-    // ─── 2. Camera & Right-Biased Placement ────────────────────────────────────
-    const width  = container.clientWidth  || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
-    const isMobileOrTablet = width < 1024;
-
-    // Shift model & camera focal point to the right on desktop screens
-    const stageOffsetX = isMobileOrTablet ? 0.6 : 3.8;
-
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 80);
-    const defaultCamPos = new THREE.Vector3(
-      stageOffsetX,
-      isMobileOrTablet ? 2.6 : 2.7,
-      isMobileOrTablet ? 11.5 : 10.2
-    );
-
-    camera.position.copy(defaultCamPos);
-    const cameraTarget = new THREE.Vector3(stageOffsetX, 2.3, 0.0);
-    camera.lookAt(cameraTarget);
-
-    // ─── 3. Renderer — performance tuned ────────────────────────────────────
-    let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: false,               // Off for perf
-        alpha: false,
-        powerPreference: "high-performance",
-        precision: "mediump",
-      });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.07;
-      renderer.shadowMap.enabled = false;
-      container.appendChild(renderer.domElement);
-    } catch (err) {
-      console.warn("WebGLRenderer failed:", err);
-      return;
-    }
+      // ─── 1. Scene ─────────────────────────────────────────────────────────────
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x000000);
 
-    // ─── 4. Load GLB (standard GLTFLoader, no Draco runtime decoder) ─────────
-    let mixer: THREE.AnimationMixer | null = null;
-    let lastTick = performance.now();
-    const clock = {
-      start() { lastTick = performance.now(); },
-      getDelta() {
-        const now = performance.now();
-        const d = (now - lastTick) / 1000;
-        lastTick = now;
-        return d;
-      },
-    };
+      // ─── 2. Camera & Right-Biased Placement ────────────────────────────────────
+      const width  = container.clientWidth  || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight;
+      const isMobileOrTablet = width < 1024;
 
-    // The wall picture: the logo on its solid black backdrop.
-    const logoTexture = new THREE.TextureLoader().load("/Logo/BeulaAudio-BlackBG.jpg");
-    logoTexture.flipY = false;
-    logoTexture.colorSpace = THREE.SRGBColorSpace;
+      // Shift model & camera focal point to the right on desktop screens
+      const stageOffsetX = isMobileOrTablet ? 0.6 : 3.8;
 
-    const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath("/draco/");
-    dracoLoader.preload();
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 80);
+      const defaultCamPos = new THREE.Vector3(
+        stageOffsetX,
+        isMobileOrTablet ? 2.6 : 2.7,
+        isMobileOrTablet ? 11.5 : 10.2
+      );
 
-    const loader = new GLTFLoader();
-    loader.setDRACOLoader(dracoLoader);
-    loader.load(
-      "/3dmodel/beula-audio-dj-instrument-bg.glb",
-      (gltf) => {
-        if (isDisposed) return;
+      camera.position.copy(defaultCamPos);
+      const cameraTarget = new THREE.Vector3(stageOffsetX, 2.3, 0.0);
+      camera.lookAt(cameraTarget);
 
-        const model = gltf.scene;
+      // ─── 3. Renderer — performance tuned ────────────────────────────────────
+      let renderer: THREE.WebGLRenderer | null = null;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: false,
+          alpha: false,
+          powerPreference: "high-performance",
+          precision: "mediump",
+        });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.07;
+        renderer.shadowMap.enabled = false;
+        container.appendChild(renderer.domElement);
+      } catch (err) {
+        const msg = "WebGLRenderer failed: " + (err instanceof Error ? err.message : String(err));
+        console.error(msg);
+        setLoadError(msg);
+        setIsLoaded(true);
+        onLoaded?.();
+        return;
+      }
 
-        model.traverse((child) => {
-          if ((child as THREE.Light).isLight) {
-            const light = child as THREE.Light;
-            light.intensity = (light.intensity / 400) * 0.75;
-          }
+      // ─── 4. Load GLB ─────────────────────────────────────────────────────────
+      let mixer: THREE.AnimationMixer | null = null;
+      let lastTick = performance.now();
+      const clock = {
+        start() { lastTick = performance.now(); },
+        getDelta() {
+          const now = performance.now();
+          const d = (now - lastTick) / 1000;
+          lastTick = now;
+          return d;
+        },
+      };
 
-          if ((child as THREE.Mesh).isMesh && child.name.startsWith("BeulaAudio-BlackBG")) {
-            const logoMesh = child as THREE.Mesh;
-            const tex = logoTexture;
-            logoMesh.material = new THREE.MeshBasicMaterial({
-              map: tex,
-              side: THREE.DoubleSide,
-              toneMapped: false,
-              color: 0x787878,
+      const logoTexture = new THREE.TextureLoader().load("/Logo/BeulaAudio-BlackBG.jpg");
+      logoTexture.flipY = false;
+      logoTexture.colorSpace = THREE.SRGBColorSpace;
+
+      const dracoLoader = new DRACOLoader();
+      dracoLoader.setDecoderPath("/draco/");
+      dracoLoader.preload();
+
+      const loader = new GLTFLoader();
+      loader.setDRACOLoader(dracoLoader);
+      loader.load(
+        "/3dmodel/beula-audio-dj-instrument-bg.glb",
+        (gltf) => {
+          if (isDisposed) return;
+
+          const model = gltf.scene;
+
+          model.traverse((child) => {
+            if ((child as THREE.Light).isLight) {
+              const light = child as THREE.Light;
+              light.intensity = (light.intensity / 400) * 0.75;
+            }
+
+            if ((child as THREE.Mesh).isMesh && child.name.startsWith("BeulaAudio-BlackBG")) {
+              const logoMesh = child as THREE.Mesh;
+              const tex = logoTexture;
+              logoMesh.material = new THREE.MeshBasicMaterial({
+                map: tex,
+                side: THREE.DoubleSide,
+                toneMapped: false,
+                color: 0x787878,
+              });
+            }
+
+            if (
+              child.name === "concert-stage.main.final.001" ||
+              child.name === "concert-stage.main.final" ||
+              child.name === "concert-stage.main.final__0"
+            ) {
+              child.visible = false;
+            }
+
+            if ((child as THREE.Mesh).isMesh) {
+              const mesh = child as THREE.Mesh;
+              mesh.castShadow = false;
+              mesh.receiveShadow = false;
+              if (!gltf.animations?.length) mesh.matrixAutoUpdate = false;
+            }
+          });
+
+          model.position.set(stageOffsetX, 0, 0);
+          modelRef = model;
+          scene.add(model);
+
+          if (gltf.animations && gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(model);
+            gltf.animations.forEach((clip) => {
+              const action = mixer!.clipAction(clip);
+              action.setLoop(THREE.LoopRepeat, Infinity);
+              action.play();
             });
           }
 
-          if (
-            child.name === "concert-stage.main.final.001" ||
-            child.name === "concert-stage.main.final" ||
-            child.name === "concert-stage.main.final__0"
-          ) {
-            child.visible = false;
-          }
-
-          if ((child as THREE.Mesh).isMesh) {
-            const mesh = child as THREE.Mesh;
-            mesh.castShadow = false;
-            mesh.receiveShadow = false;
-            if (!gltf.animations?.length) mesh.matrixAutoUpdate = false;
-          }
-        });
-
-        model.position.set(stageOffsetX, 0, 0);
-        modelRef = model;
-        scene.add(model);
-
-        if (gltf.animations && gltf.animations.length > 0) {
-          mixer = new THREE.AnimationMixer(model);
-          gltf.animations.forEach((clip) => {
-            const action = mixer!.clipAction(clip);
-            action.setLoop(THREE.LoopRepeat, Infinity);
-            action.play();
-          });
+          setIsLoaded(true);
+          onLoaded?.();
+        },
+        undefined,
+        (err) => {
+          const msg = "GLB load error: " + (err instanceof Error ? err.message : String(err));
+          console.error(msg);
+          setLoadError(msg);
+          setIsLoaded(true);
+          onLoaded?.();
         }
+      );
 
-        setIsLoaded(true);
-        onLoaded?.();
-      },
-      undefined,
-      (err) => {
-        console.error("GLB load error:", err);
-        setIsLoaded(true);
-        onLoaded?.();
-      }
-    );
-
-    let modelRef: THREE.Group | null = null;
+      let modelRef: THREE.Group | null = null;
 
     // ─── 5. Page visibility — pause RAF when tab is hidden ───────────────────
     const onVisibilityChange = () => {
@@ -294,7 +301,17 @@ export function HeroStage3D({ className = "w-full h-full", onLoaded, isActive = 
         isLoaded ? "opacity-100" : "opacity-0"
       }`}
       aria-hidden="true"
-    />
+    >
+      {loadError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-red-900/20 border border-red-500/30 z-10">
+          <div className="text-center text-red-400 font-mono text-sm p-4 bg-black/80 rounded">
+            <p>3D Model Load Failed</p>
+            <p className="text-xs mt-2 opacity-80">{loadError}</p>
+            <p className="text-xs mt-2 opacity-60">Check browser console (F12) for details</p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
