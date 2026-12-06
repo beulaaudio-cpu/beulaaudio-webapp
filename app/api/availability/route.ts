@@ -44,6 +44,22 @@ async function evaluateAvailability(params: {
     };
   }
 
+  // Check if Neon DATABASE_URL is configured; if not, assume available
+  const databaseUrl = process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+  if (!databaseUrl) {
+    return {
+      success: true,
+      date,
+      timing: timingContext,
+      available: true,
+      status: "AVAILABLE",
+      bottleneck: null,
+      remainingDetails: {},
+      tally: {},
+      message: "Setup is available for your selected date & time slot",
+    };
+  }
+
   try {
     const sql = getNeonSql();
 
