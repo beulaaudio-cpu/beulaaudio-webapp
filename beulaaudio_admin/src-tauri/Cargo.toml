@@ -1,0 +1,23 @@
+[package]
+name = "beula-audio-admin"
+version = "1.0.0"
+description = "Beula Audio Admin & Business Operating System"
+authors = ["Beula Audio"]
+license = "Proprietary"
+repository = ""
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0.0", features = [] }
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tauri = { version = "2.0.0", features = [] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "z"
+strip = true
